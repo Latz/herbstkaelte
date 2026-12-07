@@ -1,0 +1,178 @@
+/* Herbst-Auswertung – Styles. Klassen/IDs werden teils von app.js erzeugt (renderKpis, renderMonths). */
+
+/* ---- Design-Tokens ---------------------------------------------------- */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+
+  /* Neutrale Töne (OKLCH, gleicher Blaustich 250° für Hintergrund, Text und Linien) */
+  --bg: oklch(98% 0.005 250);
+  --card: #fff;
+  --ink: oklch(25% 0.02 250);
+  --muted: oklch(52% 0.02 250);
+  --line: oklch(90% 0.01 250);
+
+  /* Abweichung: warm = über, cold = unter Referenz (Farben passen zu WARM/COLD in app.js) */
+  --warm: oklch(62% 0.19 40);
+  --cold: oklch(55% 0.16 250);
+
+  /* Statusmeldungen (#status) */
+  --error: oklch(50% 0.2 25);
+  --warn: oklch(52% 0.13 70);
+}
+
+/* ---- Grundlayout ------------------------------------------------------ */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;                         /* zentrierte Spalte */
+  padding: clamp(1rem, 3vw, 2rem);        /* fluid: knapp auf Handy, luftig am Desktop */
+  max-inline-size: 80rem;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+h1 {
+  margin: 0 0 .25rem;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  text-wrap: balance;                     /* gleichmäßige Zeilenlängen bei Umbruch */
+}
+
+h2 {
+  margin: 0 0 .5rem;
+  font-size: 1.05rem;
+  small { margin-inline-start: .5rem; font-weight: 400; color: var(--muted); }   /* Untertitel */
+}
+
+/* Einleitungssatz (#verdict) */
+.lead { margin: 0 0 1rem; color: var(--muted); text-wrap: pretty; }
+
+/* ---- Gemeinsame Bausteine --------------------------------------------- */
+
+/* Weiße Fläche mit Rahmen: Auswahlformular und Karten */
+#controls, .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+}
+
+/* Tonfarbe über Custom Property: .warm/.cold setzen nur --tone, Verbraucher lesen sie.
+   Ohne Klasse gilt der Fallback --muted (neutral). */
+.warm { --tone: var(--warm); }
+.cold { --tone: var(--cold); }
+
+/* Nur für Screenreader sichtbar (z. B. Spaltenüberschrift der Balken) */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Auswahlformular -------------------------------------------------- */
+#controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));   /* so viele Spalten wie passen */
+  gap: .75rem;
+  padding: 1rem;
+
+  label { display: grid; gap: .25rem; font-size: .85rem; color: var(--muted); }
+
+  select, input {
+    font: inherit;
+    color: var(--ink);
+    padding: .45rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: .4rem;
+    background: var(--card);
+  }
+}
+
+/* ---- Statuszeile (Klassen setzt setStatus() in app.js) ----------------- */
+#status {
+  min-block-size: 1.5em;                  /* reserviert Platz → kein Layout-Sprung beim Einblenden */
+  margin: .5rem 0;
+  font-size: .9rem;
+  &.error { color: var(--error); font-weight: 600; }
+  &.warn { color: var(--warn); }
+}
+
+/* ---- Begriffserklärung ------------------------------------------------ */
+.legend {
+  display: grid;
+  gap: .35rem;
+  margin-block: 0 1rem;
+  font-size: .85rem;
+  color: var(--muted);
+
+  /* Begriff und Erklärung in einer Zeile: „Heiztag: Tag mit …“ */
+  dt { display: inline; font-weight: 650; &::after { content: ': '; } }
+  dd { display: inline; margin: 0; }
+}
+
+/* ---- KPI-Karten (Markup aus renderKpis) -------------------------------- */
+#kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .75rem;
+  margin-block: .5rem 1rem;
+}
+
+.kpi {
+  padding: .8rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-inline-start: .3rem solid var(--tone, var(--muted));   /* Farbstreifen nach Abweichung */
+  border-radius: .6rem;
+
+  .label { font-size: .78rem; color: var(--muted); }
+  .value { font-size: 1.7rem; font-weight: 650; font-variant-numeric: tabular-nums; }   /* tabular: Ziffern gleich breit */
+  .delta { font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tone, var(--muted)); }
+  .ref { font-size: .78rem; color: var(--muted); }
+}
+
+/* ---- Karten-Raster und Diagramme -------------------------------------- */
+.cards { display: grid; gap: 1rem; }
+
+.card {
+  padding: 1rem;
+  min-inline-size: 0;                     /* Grid-Kind darf schrumpfen → breite Tabelle scrollt statt zu sprengen */
+}
+
+/* Höhe ist Pflicht: ECharts misst den Container beim Initialisieren */
+.chart {
+  block-size: 22rem;
+  &.tall { block-size: 32rem; }           /* Tagesverlauf mit zwei Grids */
+}
+
+/* ---- Monatstabelle mit Balken (renderMonths) -------------------------- */
+.table-wrap {
+  overflow-x: auto;                       /* schmale Displays: horizontal scrollen */
+
+  table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: .45rem .75rem; text-align: end; border-block-end: 1px solid var(--line); }
+  th:first-child { text-align: start; }                         /* Monatsnamen linksbündig */
+  thead th { font-size: .78rem; font-weight: 500; color: var(--muted); }
+  tbody td:nth-child(4) { font-weight: 650; }                   /* Spalte „Wert Zieljahr“ betont */
+  td:is(.warm, .cold) { color: var(--tone); font-weight: 600; } /* Abweichung eingefärbt */
+  .sel { background: color-mix(in oklab, var(--line) 40%, transparent); }   /* gewählte Baseline */
+
+  /* Balkenspalte: --zero (Nulllinie in %) kommt als Inline-Style aus app.js */
+  .track {
+    position: relative;
+    inline-size: 40%;
+    min-inline-size: 8rem;
+    background: linear-gradient(var(--muted), var(--muted)) var(--zero) 0 / 1px 100% no-repeat;   /* 1-px-Nulllinie */
+  }
+  /* Position und Breite des Balkens setzt app.js inline (Prozent der Spaltenbreite) */
+  .bar {
+    position: absolute;
+    inset-block: .3rem;
+    background: var(--tone);
+  }
+}
+
+/* ---- Fußzeile --------------------------------------------------------- */
+footer { margin-block-start: 1.5rem; font-size: .8rem; color: var(--muted); }

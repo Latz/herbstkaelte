@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Herbst 2026 – wirklich kälter als üblich?</title>
+  <meta name="description" content="Herbst 2026 im Vergleich zu den Referenzperioden 1961–1990, 1991–2020 und 2016–2025: Gebietsmittel und Stationsdaten des Deutschen Wetterdienstes.">
+  <!-- Seite ist hell gestaltet (siehe :root in style.css); verhindert dunkle Browser-Formularelemente -->
+  <meta name="color-scheme" content="light">
+  <link rel="stylesheet" href="style.css">
+  <!-- Reihenfolge ist wichtig: defer-Skripte und Module laufen in Dokumentreihenfolge,
+       app.js nutzt das globale `echarts` also erst nach dem Laden von echarts.min.js. -->
+  <script src="echarts.min.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- Ohne JavaScript bleibt die Seite leer; Hinweis statt stiller Leere -->
+  <noscript><p>Diese Auswertung benötigt JavaScript, um die Diagramme und Kennzahlen darzustellen.</p></noscript>
+
+  <header>
+    <h1>War der Herbst 2026 wirklich kälter als üblich?</h1>
+    <!-- #verdict: Fazit-Satz, wird von app.js (renderTexts) gefüllt; aria-live meldet die Änderung Screenreadern -->
+    <p id="verdict" class="lead" aria-live="polite">Lade Daten des Deutschen Wetterdienstes …</p>
+  </header>
+
+  <main>
+    <!-- Auswahl: jede Änderung lädt die Auswertung neu (app.js: load) und wird als URL-Parameter abgelegt.
+         Die Namen der Felder entsprechen den Query-Parametern von api.php. -->
+    <form id="controls" aria-label="Auswahl">
+      <label>Region / Bundesland
+        <!-- Weitere Regionen kommen aus der API-Antwort (meta.regions) -->
+        <select name="region"><option value="Deutschland">Deutschland</option></select>
+      </label>
+      <label>Station (Tageswerte)
+        <!-- Fünfstellige DWD-Stations-ID; Vorschläge aus #stations (api.php?list=stations) -->
+        <input name="station" list="stations" inputmode="numeric" maxlength="5" pattern="\d{5}" autocomplete="off" placeholder="ID, z. B. 01420">
+        <datalist id="stations"></datalist>
+      </label>
+      <label>Referenzperiode
+        <select name="baseline">
+          <option value="1961_1990">1961–1990 (Klimanormalperiode)</option>
+          <option value="1991_2020" selected>1991–2020 (aktuelle WMO-Referenz)</option>
+          <option value="2016_2025">2016–2025 (letzte 10 Jahre)</option>
+        </select>
+      </label>
+      <label>Zeitraum-Definition
+        <select name="season">
+          <option value="meteorological" selected>Meteorologisch (1.9.–30.11.)</option>
+          <option value="astronomical">Astronomisch (23.9.–21.12.)</option>
+        </select>
+      </label>
+    </form>
+
+    <!-- Lade-, Warn- und Fehlermeldungen (app.js: setStatus) -->
+    <p id="status" role="status"></p>
+
+    <!-- Begriffserklärung; &nbsp; verhindert Zeilenumbruch zwischen Zahl und Einheit -->
+    <dl class="legend" aria-label="Begriffe">
+      <div><dt>Heiztag</dt><dd>Tag mit einem Tagesmittel unter 15&nbsp;°C. Ab dieser Temperatur wird üblicherweise geheizt.</dd></div>
+      <div><dt>Gradtage</dt><dd>Maß für den Heizbedarf: Summe aus 20&nbsp;°C minus Tagesmittel an allen Heiztagen (VDI&nbsp;2067). Ein Tag mit 5&nbsp;°C zählt 15, ein Tag mit −2&nbsp;°C zählt 22.</dd></div>
+    </dl>
+
+    <!-- Kennzahlen-Karten (app.js: renderKpis) -->
+    <section id="kpis" aria-label="Kennzahlen"></section>
+
+    <div class="cards">
+      <!-- Tabelle mit Abweichungsbalken (renderMonths) -->
+      <section class="card">
+        <h2>Monate &amp; Herbst gesamt <small>Gebietsmittel, DWD · alle Werte in °C</small></h2>
+        <div id="months" class="table-wrap"></div>
+      </section>
+
+      <!-- Chart 2 (renderDaily); Untertitel wird mit Stationsname überschrieben -->
+      <section class="card wide">
+        <h2>Tagesverlauf &amp; Anomalie <small id="daily-sub">Station</small></h2>
+        <div id="chart-daily" class="chart tall" role="img" aria-label="Tagesmitteltemperatur 2026 gegen langjähriges Tagesmittel mit Anomalie-Balken"></div>
+      </section>
+
+      <!-- Chart 3 (renderHistory); Start-Jahr im Untertitel wird aus den Daten ersetzt -->
+      <section class="card wide">
+        <h2>Historische Einordnung <small id="history-sub">Herbstmittel seit 1881</small></h2>
+        <div id="chart-history" class="chart" role="img" aria-label="Abweichung der Herbstmittel aller Jahre seit 1881 von der Referenzperiode mit gleitendem 10-Jahres-Mittel"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <!-- #footnote: Datenstand und Abdeckung (renderTexts) -->
+    <p id="footnote"></p>
+    <p>Quelle: Deutscher Wetterdienst, Climate Data Center (opendata.dwd.de). Gebietsmittel und Jahreszeiten sind immer meteorologisch; der Umschalter wirkt auf die Stationsdaten.</p>
+  </footer>
+</body>
+</html>
